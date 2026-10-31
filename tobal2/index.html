@@ -90,6 +90,12 @@ li{margin:.25em 0}
 /* 冒頭のダウンロード */
 .hero{margin-top:20px;background:var(--cur-bg);border:2px solid var(--cur);border-radius:16px;padding:16px 20px}
 .hero .history{margin-top:.6em;padding-top:.6em;border-top:1px solid var(--line);font-size:.82rem;color:var(--sub)}
+.rel{margin-top:.5em}
+.rel-h{display:flex;flex-wrap:wrap;align-items:center;gap:.2em .6em}
+.rel-h .ver{font-weight:800;color:var(--ink);font-size:1.05rem}
+.rel-h .tag{margin-left:0;vertical-align:0}
+.rel ul{margin:.1em 0 0}
+.rel li{margin:0}
 .hero .h{font-weight:800;color:var(--cur);font-size:1.05rem}
 details{margin-top:.6em}
 summary{cursor:pointer;font-weight:700;font-size:.92rem}
@@ -152,7 +158,22 @@ footer{margin-top:64px;color:var(--sub);font-size:.8rem;text-align:center}
     <div class="h">とりあえず触りたい人はここから</div>
     <a class="dl" href="tobal2_jkguard.zip" download>ダウンロード <span class="mono">tobal2_jkguard.zip</span></a>
     <p class="small">ツール本体と技表（<code>waza</code> フォルダ）が入っています。展開したら <a href="#setup">使い方</a> の手順で動かしてください。</p>
-    <p class="history"><b>更新履歴</b>　Ver1　チュージ、エポン、フェイ、マリー、チャコの技表を追加</p>
+    <div class="history">
+      <b>更新履歴</b>
+      <div class="rel">
+        <div class="rel-h"><span class="ver">Ver2</span><span class="tag t-ok">最新</span><time class="mono" datetime="2026-10-31">2026-10-31</time></div>
+        <ul>
+          <li>オライムスの技名を登録</li>
+          <li>チャコの一部の技名を修正</li>
+        </ul>
+      </div>
+      <div class="rel">
+        <div class="rel-h"><span class="ver">Ver1</span><time class="mono" datetime="2026-10-23">2026-10-23</time></div>
+        <ul>
+          <li>チュージ、エポン、フェイ、マリー、チャコの技表を追加</li>
+        </ul>
+      </div>
+    </div>
   </div>
   <nav class="toc">
     <a href="#feat">できること</a>
