@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>グロッキーの条件</title>
+<meta name="claude:search" content="トバル2（PS1）でグロッキー（気絶）になる条件を図で説明するページ。頭・つかみ打撃・足の3つの条件、気絶の長さ、音が鳴ったのにすぐ解ける理由、右足に当たったのに左足を押さえる理由（時間で減らない左足）、敵AIとの関係を、棒グラフと流れ図で並べている。格闘ゲームの気絶値・スタン値の解説にあたる。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@500;700;800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f4ef,#15161a);--panel:light-dark(#ffffff,#1e2026);--panel2:light-dark(#ebe7de,#2a2d37);
+--ink:light-dark(#1d1b18,#ecebe8);--sub:light-dark(#5d5850,#a8a59e);--line:light-dark(#d3ccbe,#3b3f4b);
+--me:light-dark(#2468c9,#6aa8ff);--foe:light-dark(#a85f00,#ffb54a);
+--ok:light-dark(#147a4b,#4fd39a);--ok-bg:light-dark(#d5f0e2,#163527);--ng:light-dark(#c8243a,#ff6b7d);--ng-bg:light-dark(#fbdce0,#45202a);
+--star:light-dark(#7a3fc0,#c49bff);--star-bg:light-dark(#ece0fb,#2e2342);--on:light-dark(#ffffff,#15161a);
+--disp:"M PLUS 1p","Hiragino Sans",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--disp);overflow-x:clip}
+.wrap{max-width:1000px;margin:0 auto;padding:32px max(16px,4vw) 64px;display:flex;flex-direction:column;gap:56px}
+section,header{display:flex;flex-direction:column;gap:16px}
+h1{margin:0;font-size:clamp(30px,6vw,46px);font-weight:800;line-height:1.1}
+h2{margin:0;font-size:clamp(21px,4vw,27px);font-weight:800;line-height:1.35}
+h3{margin:0;font-size:18px;font-weight:800}
+p{margin:0}
+.cap{font-size:14px;color:var(--sub)}
+.n{font-family:var(--mono);font-weight:700;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:13px;font-weight:800;border-radius:4px;padding:0 7px;background:var(--panel2);color:var(--sub);vertical-align:2px;margin-left:6px}
+.tag.log{background:var(--ok-bg);color:var(--ok)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+
+/* 3つの条件 */
+.cond{border:3px solid var(--ng);border-radius:14px;overflow:hidden;background:var(--panel);display:flex;flex-direction:column}
+.cond .pic{background:var(--ng-bg);padding:10px 10px 0}
+.cond .pic svg{display:block;width:100%;height:auto}
+.cond .body{padding:12px 16px 16px;display:flex;flex-direction:column;gap:6px}
+.cond .big{font-size:clamp(34px,6vw,46px);font-weight:800;line-height:1;color:var(--ng)}
+.cond .big small{font-size:18px;color:var(--ink);margin-left:4px}
+.fig{fill:none;stroke:currentColor;stroke-width:10;stroke-linecap:round;stroke-linejoin:round}
+.fig .hd{fill:currentColor;stroke:none}
+.me{color:var(--me)}.foe{color:var(--foe)}
+svg text{font-family:var(--disp);font-weight:800;fill:var(--ink)}
+.strip{display:flex;flex-wrap:wrap;gap:8px 20px;font-weight:700}
+.strip span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--sub);margin-right:8px}
+
+/* 流れ */
+.flow{display:flex;flex-direction:column;gap:6px}
+.step{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:12px;align-items:start;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.step b{font-size:17px}
+.step.no{background:var(--panel2);border-style:dashed}
+.down{color:var(--sub);text-align:center;font-weight:800;line-height:1}
+
+/* 棒 */
+.rows{display:flex;flex-direction:column;gap:8px}
+.r{display:grid;grid-template-columns:6.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-weight:700}
+.r .t{text-align:right}
+.bar{height:24px;background:var(--panel2);border-radius:4px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.base{background:var(--sub)}
+.add{background:var(--ng)}
+.rt{background:var(--me)}
+.lf{background:var(--foe)}
+
+/* 分岐 */
+.fork{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.out{border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:6px;border:3px solid var(--c);background:var(--cb)}
+.out .v{font-size:clamp(24px,4.5vw,32px);font-weight:800;color:var(--c);line-height:1.15}
+.out.g{--c:var(--ok);--cb:var(--ok-bg)}.out.b{--c:var(--ng);--cb:var(--ng-bg)}
+.trunk{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-weight:800;font-size:18px;text-align:center}
+
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--panel);border-radius:10px;overflow:hidden}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--panel2);font-weight:800}
+td.hot{color:var(--ng);font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{background:var(--panel2);border-radius:99px;padding:2px 12px;font-size:14px;font-weight:700}
+.ai{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;align-items:center;font-weight:800;font-size:17px}
+.ai .x{color:var(--ng)}.ai .o{color:var(--ok)}
+@media(max-width:720px){.grid3,.grid2,.fork{grid-template-columns:minmax(0,1fr)}.step{grid-template-columns:minmax(0,1fr);gap:2px}.wrap{gap:44px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="stand" viewBox="0 0 110 120"><g class="fig"><circle class="hd" cx="50" cy="20" r="13"/><path d="M50 40 48 72M48 72 34 90 28 112M48 72 66 88 72 112M50 44 68 56 84 44M50 44 36 60 56 64"/></g></symbol>
+  <symbol id="hit" viewBox="0 0 40 40"><path fill="currentColor" d="m20 0 4 12 12-7-7 12 11 3-11 4 7 12-12-7-4 11-4-11-12 7 7-12-11-4 11-3-7-12 12 7Z"/></symbol>
+</svg>
+<div class="wrap">
+
+<header>
+  <h1>グロッキーになる条件</h1>
+  <p>実戦で気にするのはこの3つ。一度気絶したら、気絶の開始から <b class="n">300F</b>（約5秒）は蓄積も気絶もしない。</p>
+  <div class="grid3">
+    <div class="cond">
+      <div class="pic"><svg viewBox="0 0 220 120" aria-label="頭に強い一撃">
+        <use href="#stand" class="foe" x="110" y="2" width="100" height="116"/>
+        <use href="#hit" style="color:var(--ng)" x="130" y="0" width="40" height="40"/>
+        <text x="16" y="60" font-size="22">頭</text></svg></div>
+      <div class="body"><div class="big n">40<small>以上を1発</small></div>
+        <h3>頭に当てる</h3>
+        <p class="cap">頭か首に当たり、胸・腕に当たらないこと（腹・足はよい）。相手がダウン中でないこと。</p></div>
+    </div>
+    <div class="cond">
+      <div class="pic"><svg viewBox="0 0 220 120" aria-label="つかんで殴る">
+        <use href="#stand" class="me" x="24" y="2" width="100" height="116"/>
+        <use href="#stand" class="foe" x="96" y="2" width="100" height="116"/>
+        <use href="#hit" style="color:var(--ng)" x="118" y="28" width="34" height="34"/></svg></div>
+      <div class="body"><div class="big n">31<small>以上（合計）</small></div>
+        <h3>つかみ打撃</h3>
+        <p class="cap">つかみ中の打撃の合計。ログ13件すべて一致。30で止まった YELLOW FROG は次の一撃で気絶。<span class="tag log">ログ</span></p></div>
+    </div>
+    <div class="cond">
+      <div class="pic"><svg viewBox="0 0 220 120" aria-label="足に溜まった状態で大きい一撃">
+        <use href="#stand" class="foe" x="110" y="2" width="100" height="116"/>
+        <use href="#hit" style="color:var(--ng)" x="150" y="80" width="38" height="38"/>
+        <text x="16" y="60" font-size="22">足</text></svg></div>
+      <div class="body"><div class="big n">120<small>＋30以上の被弾</small></div>
+        <h3>足に溜める</h3>
+        <p class="cap">片足の蓄積が120以上で、30以上の一撃を受ける。その一撃が足に当たったかは見ていない。ダウンさせる当たり・浮き・ダウン中は不可。</p></div>
+    </div>
+  </div>
+  <div class="strip cap"><span>ダメージはレベル差・防御・カウンター1.5倍を入れた後の値</span><span>印のない内容はコードから。<span class="tag log" style="margin:0">ログ</span>は実機で確認</span></div>
+</header>
+
+<section>
+  <h2>判定は上から順に</h2>
+  <div class="flow">
+    <div class="step no"><b>入らないもの</b><span>グロッキー無効の敵／ガードした攻撃・ダメージ0／すでに気絶中／前回の気絶開始から300F以内（最初の1回は待ちなし）／投げのダメージ・着地ダメージ</span></div>
+    <div class="down">▼ 蓄積する（合計・足）</div>
+    <div class="step no"><b>浮いている間</b><span>吹っ飛んで浮いている間は蓄積だけ。気絶はしない</span></div>
+    <div class="down">▼</div>
+    <div class="step"><b>つかみ打撃</b><span>合計31以上</span></div>
+    <div class="step"><b>後退</b><span>11F以上の後退中に被弾（「バックダッシュ中は確定」）。<b>クエストでは無効</b></span></div>
+    <div class="step"><b>頭</b><span>次のどれか1つ：① 1発40以上 ② 背後から25以上（「背後」は推定） ③ 合計蓄積100以上 ④ グロッキー値6以上（天掌のカウンターだけの例外）。ダウンさせる当たりでも成立する</span></div>
+    <div class="step"><b>足</b><span>30以上の被弾＋片足の蓄積120以上。ダウンさせる当たりでは成立しない</span></div>
+  </div>
+  <p class="cap">③の合計100は、ダウンさせると合計が0に戻るので、ダウンさせずに当て続けないと届かない。</p>
+</section>
+
+<section>
+  <h2>長さは 120F ＋ 溜まっていた量</h2>
+  <div class="card">
+    <div class="rows" id="len"></div>
+    <p class="cap">気絶させた一撃も入る。残り時間は当たった瞬間から減る。下の2つは 11/28 ログの自分側の実例（計算と一致）<span class="tag log">ログ</span></p>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>立ったままの気絶</h3><p>ダウンしない当たりで成立。レバガチャ1Fごとに余分に <b class="n">3F</b> 減る。毎F入れれば最大で約4分の1に。解けると立ちに戻る。</p></div>
+    <div class="card"><h3>倒れたままの気絶（頭だけ）</h3><p>ダウンする当たりで成立。レバガチャ1Fごとに余分に <b class="n">1F</b>。最大で約半分。解けると起き上がる。<span class="tag log">ログ</span></p></div>
+  </div>
+  <p class="cap">気絶中はガードできない。追撃されても残り時間は延びず、蓄積もしない。体力0や、攻撃状態になると途中で解ける。レバガチャは方向とボタンの両方を数え、1Fに1回まで。</p>
+</section>
+
+<section>
+  <h2>クエストでたまに起きる、2つのふしぎ</h2>
+  <div class="grid2">
+    <div class="card"><h3>① グロッキーの音が鳴ったのに、すぐ解ける</h3></div>
+    <div class="card"><h3>② 右足に当たったのに、左足を押さえてグロッキー</h3></div>
+  </div>
+  <p>どちらも<b>足グロッキー</b>のしくみが原因。</p>
+</section>
+
+<section>
+  <h2>① すぐ解ける ＝ 足グロッキーを上段・中段で取った時</h2>
+  <div class="trunk">足グロッキー成立（音が鳴る）→ のけぞりの終わりに、その一撃の段を見る</div>
+  <div class="fork">
+    <div class="out g"><div class="v">下段 → そのまま続く</div><p>長い足グロッキーになる</p></div>
+    <div class="out b"><div class="v">上段・中段 → 即解除</div><p>残り時間が0にされ、一瞬で立ちに戻る</p></div>
+  </div>
+  <p class="cap">大ダメージで起きやすいのは「30以上の被弾」を満たすから。過去ログの自分側3例（中段1・下段2）と一致。</p>
+</section>
+
+<section>
+  <h2>② 左足を押さえる ＝ 溜まっていたのが左足だから</h2>
+  <div class="card">
+    <p>足グロッキーは「片足の蓄積120以上 ＋ 30以上の被弾」。<b>その一撃が足に当たったかは見ていない。</b>左足に120溜まっていれば、右足でも胸でも、30以上当たった瞬間に左足のグロッキーになる。</p>
+  </div>
+  <div class="card">
+    <h3>しかも左足だけ、時間で減らない</h3>
+    <div class="rows" id="decay"></div>
+    <p class="cap">青＝右足、橙＝左足（どちらも120から、最後の被弾からのF）。右足は数秒で0に戻るが、左足は減らずに次の戦闘へ持ち越す。0に戻るのは気絶が終わった時だけ。</p>
+  </div>
+  <div class="card">
+    <h3>「左足に当たった」の例</h3>
+    <p>浮かされて落ちてくるところに追撃が入り、<b>左足だけ</b>に当たって 34 溜まった（BROWN FERRET戦）。気づかないまま次の戦いへ持ち越される。</p>
+    <p class="cap">下段でなくても、もも・足に当たれば溜まる（段は関係ない）。打ち上げ技が下半身まで巻き込んだ時や、浮いている時の被弾で溜まりやすい。</p>
+  </div>
+</section>
+
+<section>
+  <h2>敵AIは蓄積を見ない。気絶したかだけ見る</h2>
+  <div class="grid2">
+    <div class="card ai">
+      <span>足の蓄積・合計蓄積</span><span class="x">読まない</span>
+      <span>気絶しているか</span><span class="o">読む</span>
+    </div>
+    <div class="card">
+      <p><b>自分が気絶</b> → 敵は歩いて近づいて攻撃（行動25）。立っていれば全部の攻撃から均等、倒れていれば下段系。<span class="tag log">ログ17回</span></p>
+      <p><b>敵が気絶</b> → レバガチャ（行動26）。毎Fの確率は（かしこさ÷256）の2乗。かしこさ3〜5ならほぼしない、224で約77%。</p>
+    </div>
+  </div>
+  <p class="cap">「足に溜まると下段が増える」と感じる時は別の仕組み。攻めフラグなしの敵は、敵HP＜自分HPの時に立っている相手への攻撃の65.6%が下段系。</p>
+</section>
+
+<section>
+  <h2>グロッキーにならない敵</h2>
+  <p>骨格で決まる。頭・足・つかみ打撃・薬のどれも効かない。BLUE LIZARD・WYVERN・HAMMER HEAD は体感とも一致。</p>
+  <div class="chips" id="immune"></div>
+  <p class="cap">気絶させる薬が1種ある（番号0x11、約10.7秒、名前は未解読）。グロッキー値（技のタグ）が付いた技：マリー ロシアンラリアット・ヘルズアックス（タメ）3、チャコ 天掌 5（カウンター7）、敵では MARK・SMALL HELM・GAZE EYE のみ。</p>
+</section>
+
+<section>
+  <h2>まだ分かっていないこと</h2>
+  <div class="card"><p>「一瞬で回復」を新しいログ列（種類・足の蓄積）で確認する／つかみ打撃の気絶が33Fで解けた理由（GRIMLOCK）／蓄積がHPの減りより大きくなる理由／「背後」の向き／ほかのキャラ・敵のグロッキー値</p>
+  <p class="cap">元メモ：261122_グロッキー調査メモ</p></div>
+</section>
+
+</div>
+<script>
+{
+const max=280;
+const len=[["頭（例②）",120,87,"207F"],["右足（例①）",120,130,"250F"],["つかみ打撃",120,0,"120＋合計×2"]];
+document.getElementById("len").innerHTML=len.map(([t,b,a,v])=>`<div class="r"><span class="t">${t}</span><div class="bar"><i class="base" style="width:${b/max*100}%"></i><i class="add" style="width:${a/max*100}%"></i></div><span class="n">${v}</span></div>`).join("")
+ +`<p class="cap">灰＝固定の120F　赤＝溜まっていた量</p>`;
+const dec=[[0,120],[30,119],[60,118],[90,115],[120,110],[150,100],[180,84],[210,59],[240,29],[270,0]];
+document.getElementById("decay").innerHTML=dec.map(([f,v])=>`<div class="r"><span class="t n">${f}F</span><div style="display:flex;flex-direction:column;gap:3px"><div class="bar" style="height:14px"><i class="rt" style="width:${v/120*100}%"></i></div><div class="bar" style="height:14px"><i class="lf" style="width:100%"></i></div></div><span class="n">${v} / 120</span></div>`).join("");
+const im=["BROWN / GREEN / GRAY / BLUE LIZARD","DRAGON PUPPY","VIOLET WORM","BLACK WORM","WYVERN","GRELL","FEELER","DARK FEELER","RED SPIKE","DARK ELF","ALIEN'S COCOON","ATTACKER 系（HEAVY / RED / BLACK）","ROCK BREAKER","HAMMER HEAD","DUAL HAMMER","LODE HAMMER","PILE DRIVER","DUAL PILE","CARRIER 系（EMPTY / POWER / GRAVEL / POWER2 / LDE）","GREAT HAMMER","GIGA HAMMER","POWER HAMMER","THOR'S HAMMER","GAE BOLG","GIGA PILE"];
+document.getElementById("immune").innerHTML=im.map(x=>`<span>${x}</span>`).join("");
+}
+</script>
+</body>
+</html>

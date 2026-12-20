@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>受け身の無防備時間</title>
+<meta name="claude:search" content="トバル2（PS1）で吹っ飛ばされた時の受け身について、押したタイミングでガードできない時間が0Fから約40Fまで変わる仕組みを図で説明するページ。押したタイミングごとに、動けるまでの時間のうちガードできる区間と無防備な区間を表にしている。受け身中はボタンを押さないとガードしないこと、最初の1回で予約が決まること、敵AIは受け身狩りを狙っていないこと、対策をまとめている。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@500;700;800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f4ef,#15161a);--panel:light-dark(#ffffff,#1e2026);--panel2:light-dark(#ebe7de,#2a2d37);
+--ink:light-dark(#1d1b18,#ecebe8);--sub:light-dark(#5d5850,#a8a59e);--line:light-dark(#d3ccbe,#3b3f4b);
+--me:light-dark(#2468c9,#6aa8ff);--foe:light-dark(#a85f00,#ffb54a);
+--ok:light-dark(#147a4b,#4fd39a);--ok-bg:light-dark(#d5f0e2,#163527);--ng:light-dark(#c8243a,#ff6b7d);--ng-bg:light-dark(#fbdce0,#45202a);
+--on:light-dark(#ffffff,#15161a);
+--disp:"M PLUS 1p","Hiragino Sans",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--disp);overflow-x:clip}
+.wrap{max-width:1000px;margin:0 auto;padding:32px max(16px,4vw) 64px;display:flex;flex-direction:column;gap:56px}
+section,header{display:flex;flex-direction:column;gap:16px}
+h1{margin:0;font-size:clamp(30px,6vw,46px);font-weight:800;line-height:1.1}
+h2{margin:0;font-size:clamp(21px,4vw,27px);font-weight:800;line-height:1.35}
+h3{margin:0;font-size:18px;font-weight:800}
+p{margin:0}
+.cap{font-size:14px;color:var(--sub)}
+.n{font-family:var(--mono);font-weight:700;font-variant-numeric:tabular-nums}
+.warn{background:var(--panel2);border-radius:8px;padding:8px 12px;font-size:14px;font-weight:700;color:var(--sub)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+
+
+/* ボタン行 */
+.keys{display:flex;flex-direction:column;gap:8px}
+.k{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px;font-weight:800;font-size:17px}
+.k .v{border-radius:99px;padding:2px 14px;color:var(--on);background:var(--ok)}
+.k .v.x{background:var(--ng)}
+kbd{font:inherit;background:var(--panel2);border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:0 8px}
+.taps{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-weight:800}
+.taps span{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--panel2);color:var(--sub)}
+.taps span.on{background:var(--ng);color:var(--on)}
+.num{font-size:clamp(34px,6vw,44px);font-weight:800;line-height:1;color:var(--me)}
+.lg{display:flex;flex-wrap:wrap;gap:6px 20px;font-weight:700;font-size:14px}
+.lg i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px}
+.ex{display:flex;flex-direction:column;gap:10px}
+.xr{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;align-items:center;font-weight:800}
+.xb{position:relative;height:34px}
+.xb i{position:absolute;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:14px;color:var(--on);white-space:nowrap;overflow:hidden}
+.xb i.g{border-radius:4px 0 0 4px}.xb i.u{border-radius:0 4px 4px 0}.xb i.g:only-child,.xb i.u:only-child{border-radius:4px}
+.xb b{position:absolute;top:-4px;bottom:-4px;border-left:3px solid var(--ink);padding-left:6px;font-size:14px;display:flex;align-items:center;white-space:nowrap}
+.g{background:var(--ok)}.u{background:var(--ng)}
+.ticks{position:relative;height:18px;font-size:13px;color:var(--sub)}
+.ticks span{position:absolute;transform:translateX(-50%)}
+.pts{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:4px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--panel)}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{background:var(--panel2);font-weight:800}
+td.z{color:var(--ok);font-weight:800}td.all{color:var(--ng);font-weight:800}
+@media(max-width:720px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}.wrap{gap:44px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>受け身は、早く押すほど無防備が長い</h1>
+  <p>空中で受け身を押した瞬間の「着地までの残りF（D）」で、受け身の長さとガードできる区間が決まる。着地直前なら無防備 <b class="n">0F</b>、早押しだと最大で約 <b class="n">40F</b> ガードできない。</p>
+  <p class="warn">コードから読んだ結果。実機ログでは未確認（±1Fのずれはありうる）</p>
+
+</header>
+
+<section>
+  <h2>しくみは2本の線だけ</h2>
+  <div class="card">
+    <div class="lg"><span><i class="g"></i>ガードできる（押していれば）</span><span><i class="u"></i>無防備</span><span>｜＝動ける</span></div>
+    <div class="ex" id="ex"></div>
+    <div class="xr"><span></span><div class="ticks"><span style="left:0">0F</span><span style="left:25%">10F</span><span style="left:50%">20F</span><span style="left:75%">30F</span><span style="left:100%">40F</span></div></div>
+    <ul class="pts">
+      <li><b>バー全体</b> ＝ 約20〜25F ＋ D（動けるまで）</li>
+      <li><b>緑</b> ＝ 残りが 3×D になるまで。早押しほど急に縮む</li>
+      <li><b>赤</b> ＝ 全体 − 緑。動けた後は普通にガードできる</li>
+    </ul>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>押したのは着地の何F前か（D）</th><th>動けるまで</th><th>うちガードできる</th><th>うち無防備</th></tr></thead>
+    <tbody id="tab"></tbody>
+  </table></div>
+  <p class="cap">表は 0x22B で、押した時の残りFがそのまま D になる場合（モーションで落ちる吹っ飛び。受付は着地20F前から）。物理で飛ぶ吹っ飛びは、着地7F前より後に押すと D＝0 扱いになり無防備0F。0x22C は D＜10 で短い版の 0x2AD に差し替わる。どの吹っ飛びがどちらか、どの受け身の動きになるかは未整理。</p>
+</section>
+
+<section>
+  <h2>受け身中は、押さないとガードしない</h2>
+  <p>起き上がりと違ってオートガードは無い。ガードできる区間でも、ボタンを押していなければ当たる。</p>
+  <div class="keys">
+    <div class="k"><span>なにも押さない</span><span class="v x">全部当たる</span></div>
+    <div class="k"><span><kbd>ガード</kbd></span><span class="v">上段・中段</span></div>
+    <div class="k"><span><kbd>ガード</kbd> ＋ <kbd>下</kbd></span><span class="v">下段だけ</span></div>
+  </div>
+  <p class="cap">受け身の分岐はガード不能の印を見る前に終わるので、ガード不能の技も受け身中は防げる可能性がある（未確認）。</p>
+</section>
+
+<section>
+  <h2>予約は最初の1回で決まる</h2>
+  <div class="card">
+    <p>受け身は「ガード＋中段」を押した瞬間に予約され、2回目以降は受け付けない。<b>早めに連打すると、最初の早い1回で長い受け身が決まってしまう。</b>体感の「受け身を取ると余計に不利」の原因はたぶんこれ。</p>
+    <div class="taps" aria-label="連打の1回目が予約になる例"><span class="on">1</span><span>2</span><span>3</span><span>4</span><span style="background:none;width:auto">→ 着地。D は1回目の時点の残りF</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>敵は受け身狩りを狙っていない</h2>
+  <div class="grid2">
+    <div class="card"><p>敵AIがプレイヤーから読む値は、攻撃中か・技の段・HP・距離・技の経過Fなど。<b>受け身中かどうかや、残り硬直は一度も読んでいない。</b></p></div>
+    <div class="card"><p>受け身中は「攻撃中」ではないので、敵はいつもどおり攻撃を選ぶ。早押しの受け身は最大約40Fガードできないので、普通に出した技がそのまま刺さる。<b>偶然タイミングが重なっているだけ。</b></p></div>
+  </div>
+  <p class="cap">敵の受け身にJKが刺さるのと同じ形で、立場が逆になっている。</p>
+</section>
+
+<section>
+  <h2>対策</h2>
+  <div class="grid3">
+    <div class="card"><span class="num n">1</span><h3>着地の直前まで我慢</h3><p>1回だけ押す。連打しない。</p></div>
+    <div class="card"><span class="num n">2</span><h3>ガードを押しっぱなし</h3><p>下段が来そうなら ガード＋下。</p></div>
+    <div class="card"><span class="num n">3</span><h3>早くしか入らないなら寝る</h3><p>無入力の起き上がりは最初の8Fだけ全方向オートガードがある。</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>まだ分かっていないこと</h2>
+  <div class="card"><p>実機ログで「押した時刻→着地」の間隔とガードの成否が表と合うか／連打よけの16F待ちの正体／どの吹っ飛びがどちらの方式で、どの受け身の動きになるか／受け身中にガード不能の技を防げるか</p>
+  <p class="cap">元メモ：261215_受け身（プレイヤー側）調査メモ</p></div>
+</section>
+
+</div>
+<script>
+{
+const M={"22B":[20,40],"22C":[25,40],"2AD":[20,30]};
+const calc=(D,m)=>{
+  const used=m==="22C"&&D<10?"2AD":m;
+  const [b9,c9]=M[used];
+  const move=b9+Math.max(D,1)-1;
+  const gEnd=c9-3*D;
+  const guard=gEnd<0?0:Math.min(gEnd+1,move);
+  return {move,guard,unguard:move-guard};
+};
+const ex=[["着地直前 D=0",0],["D=7",7],["早押し D=14",14]];
+document.getElementById("ex").innerHTML=ex.map(([t,D])=>{const r=calc(D,"22B"),W=40;
+  return `<div class="xr"><span>${t}</span><div class="xb">${r.guard?`<i class="g" style="left:0;width:${r.guard/W*100}%">${r.guard}F</i>`:""}${r.unguard?`<i class="u" style="left:${r.guard/W*100}%;width:${r.unguard/W*100}%">${r.unguard}F</i>`:""}<b style="left:${r.move/W*100}%">${r.move}F</b></div></div>`}).join("");
+document.getElementById("tab").innerHTML=[0,3,5,7,9,10,12,14,20].map(D=>{const r=calc(D,"22B");
+  return `<tr><td class="n">${D}F</td><td class="n">${r.move}F</td><td class="n">${r.guard}F</td><td class="n ${r.unguard===0?"z":r.guard===0?"all":""}">${r.guard===0?"全部（"+r.unguard+"F）":r.unguard+"F"}</td></tr>`}).join("");
+}
+</script>
+</body>
+</html>
