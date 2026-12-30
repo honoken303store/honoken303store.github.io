@@ -130,8 +130,16 @@ def back_fall_restore(gdb):
 #   「各モーションが始まった通しF」＝カウンタ − +0x1B を記録し、攻撃のモーションが発生Fに届いた瞬間に前のモーションをさかのぼって
 #   通し発生 =（攻撃のモーションの始まり − 動き始め）+ 発生 を出す。1モーションだけの技なら 発生 と同じ値になる
 #   さかのぼるのを止める所（＝ここまでは動き始めに含めない）:
-#     待機の動き（立ち・前歩き・横移動・ガード・走り・技表の 待機ID）、やられ/ガード中、もう攻撃が出た技（連携の前の段）、
+#     待機の動き（立ち・前歩き・横移動・ガード・走り・技表の 待機ID）、やられ/ガード中、全体Fまで出し切った技、掴んだ後の動き、
 #     STANCE_F 以上続いた動き（しゃがみ等の構えとみなす）
+#   通し全体 = 動き始めから、最後のモーションの全体F（動けるF）まで
+#   2026-12-30 直した点: ジャンプ 00D1・019A と、当たった後のつなぎ（161A など）は見出しが「発生1F」なので「もう攻撃が出た技」と
+#     みなされ、そこで切れて通し発生が最後のモーションの発生（＝トレーニングモードの表示）と同じ値になっていた。
+#     モーションの旗 +0x50（見出しの先頭4バイト）で打撃・掴みを見分け、連携の前の段も含めて最初の入力からの通しにした
+#     例: チャコ Ｇ下､中 を空振りで最速 1619 10F → 1673 発生8F ＝ 通し発生18F・通し全体50F（データからの計算。当たると 161A をはさむので長くなる）
+#
+# 掴み（Ｇ＋中、全キャラ共通、2026-12-30 ディスクのデータで確認）: 当たらなくても、出した時点で記録する
+#   02F1 発生10F 全体40F（正面）/ 00CD・00CE 16F・34F、00CF・00D0 20F・38F（向き違い）/ 0242・0243 17F・35F（出る条件は未確認）
 #   0x800F7EE8 は1フレームに1増える前提（判定記録ツールで使っている値）。1つのモーションの中で カウンタの増え と +0x1B の増えが
 #   食い違った時は状態表示に「カウンタずれ」の回数を出す
 #
@@ -163,6 +171,14 @@ IDLE_MOVES = {0x0000, 0x0003, 0x0008, 0x0009, 0x0037, 0x01D4}
 STANCE_F = 90           # これ以上続いた攻撃でない動きは構え（しゃがみ等）とみなし、動き始めに含めない
 CHAIN_KEEP = 16         # 覚えておくモーションの数
 COUNTER_BIT = 0x4
+# モーションの旗 +0x50
+FLAG_ATTACK = 0x40      # 技の動き（打撃・掴み・当たった後のつなぎ）
+FLAG_STRIKE = 0x200     # 打撃の判定がある
+FLAG_GRAB = 0x40000     # 掴みの判定がある（FLAG_ATTACK と両方）
+JUMP_FLAGS = 0x20       # ジャンプ 00D1・019A は旗がこれだけ
+# 掴みの名前（Ｇ＋中。1発目の枠 327〜331 と 337・338。全キャラ同じ技ID）
+GRAB_NAMES = {0x02F1: "掴み", 0x00CE: "掴み(向き1)", 0x00CD: "掴み(向き2)", 0x00CF: "掴み(向き3)", 0x00D0: "掴み(向き4)",
+              0x0243: "掴み(0243)", 0x0242: "掴み(しゃがみ0242)"}
 PHASES = {1: "発生前", 2: "持続中", 3: "硬直中"}
 
 POLL_MS = 16            # 約1フレーム
@@ -177,12 +193,12 @@ PLUS_COLOR = "#1f9d3a"   # 有利（プラス）
 MINUS_COLOR = "#d62828"  # 不利（マイナス）
 # 画面の表: (見出し, 幅px, 左寄せか)。見出しが空の列は 技名/コマンド（切り替えで変わる）
 TABLE_COLUMNS = (("攻撃側", 50, False), ("技ID", 50, False), ("", 230, True), ("発生", 40, False), ("通し発生", 60, False),
-                 ("持続", 60, False), ("全体", 40, False), ("ヒット硬直", 76, False), ("ヒット有利不利", 96, False),
+                 ("持続", 60, False), ("全体", 40, False), ("通し全体", 60, False), ("ヒット硬直", 76, False), ("ヒット有利不利", 96, False),
                  ("ガード硬直", 76, False), ("ガード有利不利", 96, False))
 
-EVENT_HEADER = ["時刻", "攻撃側", "技ID", "技名", "コマンド", "発生", "通し発生", "通しの内訳", "持続", "全体", "当たった時のF", "受けた側", "結果", "カウンター",
+EVENT_HEADER = ["時刻", "攻撃側", "技ID", "技名", "コマンド", "発生", "通し発生", "通しの内訳", "持続", "全体", "通し全体", "当たった時のF", "受けた側", "結果", "カウンター",
                 "硬直(読んだ時)", "読み遅れF", "攻撃側の残り", "有利不利F", "ダメージ", "カウンター加算", "受けた側の分類", "敵名", "モーション長"]
-SUMMARY_HEADER = ["攻撃側", "技ID", "技名", "コマンド", "発生", "通し発生(最新)", "通し発生(範囲)", "通しの内訳(最新)", "持続", "全体",
+SUMMARY_HEADER = ["攻撃側", "技ID", "技名", "コマンド", "発生", "通し発生(最新)", "通し発生(範囲)", "通しの内訳(最新)", "持続", "全体", "通し全体(最新)", "通し全体(範囲)",
                   "ヒット回数", "ヒット硬直", "ヒット有利不利(最新)", "ヒット有利不利(範囲)",
                   "ガード回数", "ガード硬直", "ガード有利不利(最新)", "ガード有利不利(範囲)", "ダウン回数", "最後の敵"]
 
@@ -193,6 +209,7 @@ def parse_side(head, hit):
         "name_id": head[0x05],
         "frame": head[0x1B],
         "move": u16(head, 0x1C),
+        "flags": u32(head, 0x50),
         "length": head[0x76],
         "phase": head[0x98],
         "start": head[0x9A],
@@ -223,6 +240,15 @@ def read_state(gdb):
 
 def has_data(side):
     return side["total"] not in NO_DATA and side["start"] not in NO_DATA
+
+
+def is_grab(side):
+    return side["flags"] & (FLAG_GRAB | FLAG_ATTACK) == FLAG_GRAB | FLAG_ATTACK
+
+
+def is_move(side):
+    """打撃か掴みの判定が出る技（ジャンプや、当たった後のつなぎは含まない）"""
+    return has_data(side) and (bool(side["flags"] & FLAG_STRIKE) or is_grab(side))
 
 
 def active_text(side):
@@ -267,7 +293,8 @@ class Chain:
         cur = self.segs[-1] if self.segs else None
         if cur is None or side["move"] != cur["move"] or side["frame"] < cur["frame"]:
             cur = {"move": side["move"], "begin": gf - side["frame"], "data": has_data(side), "start": side["start"],
-                   "active": False, "hurt": False, "frame": side["frame"], "gf": gf}
+                   "whole": side["total"], "is_move": is_move(side), "grab": is_grab(side),
+                   "attack": bool(side["flags"] & FLAG_ATTACK), "jump": side["flags"] == JUMP_FLAGS, "active": False, "hurt": False, "frame": side["frame"], "gf": gf}
             self.segs.append(cur)
             del self.segs[:-CHAIN_KEEP]
         elif gf - cur["gf"] != side["frame"] - cur["frame"]:
@@ -277,12 +304,18 @@ class Chain:
             cur["hurt"] = True
         if cur["data"] and not cur["active"] and not cur["hurt"] and side["frame"] >= cur["start"]:
             cur["active"] = True
-            self.last = self.through()
-            return self.last
+            if cur["is_move"]:
+                self.last = self.through()
+                return self.last
         return None
 
     def stops(self, seg, length):
-        return seg["move"] in self.idle or seg["hurt"] or seg["active"] or length >= STANCE_F
+        if seg["move"] in self.idle or seg["hurt"] or length >= STANCE_F:
+            return True
+        if not seg["active"] or seg["jump"]:
+            return False
+        # 発生Fを過ぎた動き: 連携の前の段なら含める。掴んだ後・技でない動き・全体Fまで出し切った技なら止める
+        return seg["grab"] or not seg["attack"] or length >= seg["whole"]
 
     def through(self):
         """最後のモーション（今発生した攻撃）から前へさかのぼる"""
@@ -296,7 +329,9 @@ class Chain:
         before = [(self.segs[i]["move"], self.segs[i + 1]["begin"] - self.segs[i]["begin"])
                   for i in range(first, len(self.segs) - 1)]
         return {"move": att["move"], "begin": att["begin"], "start": att["start"], "before": before,
-                "total": att["begin"] - self.segs[first]["begin"] + att["start"]}
+                "grab": att["grab"], "single": att["whole"],
+                "total": att["begin"] - self.segs[first]["begin"] + att["start"],     # 通し発生
+                "whole": att["begin"] - self.segs[first]["begin"] + att["whole"]}     # 通し全体
 
     def current(self, side):
         """今出ている攻撃の通し発生（まだ発生していない・別の技なら None）"""
@@ -347,6 +382,7 @@ class MoveStats:
         self.results = {"ヒット": [], "ガード": [], "ダウン": []}
         self.enemy = ""
         self.through_begin = None
+        self.wholes = []    # [通し全体]。through と同じ並び
         self.through = []   # [(通し発生, 内訳の文字)]。ジャンプ攻撃は押すタイミングで変わるので最新と範囲を出す
 
     def add_through(self, t):
@@ -355,6 +391,18 @@ class MoveStats:
             self.through_begin = t["begin"]
             self.through.append((t["total"], through_parts_text(t)))
             del self.through[:-MEMORY_KEEP]
+            self.wholes.append(t["whole"])
+            del self.wholes[:-MEMORY_KEEP]
+
+    def whole_cells(self):
+        if not self.wholes:
+            return ["", ""]
+        lo_, hi_ = min(self.wholes), max(self.wholes)
+        return [self.wholes[-1], f"{lo_}〜{hi_}" if lo_ != hi_ else ""]
+
+    def whole_show(self):
+        latest, span = self.whole_cells()
+        return f"{latest}*" if span else str(latest)
 
     def through_cells(self):
         if not self.through:
@@ -383,7 +431,7 @@ class MoveStats:
 
     def row(self):
         return [self.side, f"{self.move:04X}", move_name(self.move), move_name(self.move, 1),
-                self.start, *self.through_cells(), self.active, self.total,
+                self.start, *self.through_cells(), self.active, self.total, *self.whole_cells(),
                 *self.cells("ヒット"), *self.cells("ガード"), len(self.results["ダウン"]), self.enemy]
 
 
@@ -412,6 +460,10 @@ class Tracker:
             t = self.chains[key].update(state[key], state["gf"])
             if t is not None:
                 self.started.append((key, t))
+                me = state[key]     # 当たらなくても（空振り・掴みでも）表に載せる
+                stats = self.stats_for(key, me["move"], me["start"], active_text(me), me["total"])
+                stats.add_through(t)
+                stats.enemy = enemy_name
         for key, label, _ in SIDES:
             me, attacker_key = state[key], OTHER[key]
             att = state[attacker_key]
@@ -446,6 +498,10 @@ class Tracker:
         self.prev = state
         return done
 
+    def stats_for(self, attacker_key, move, start, active, total):
+        side = dict((k, l) for k, l, _ in SIDES)[attacker_key]
+        return self.stats.setdefault((side, move, start, total), MoveStats(side, move, start, active, total))
+
     def finish(self, p, defender, me):
         result = HIT_KINDS.get(me["kind"], f"分類{me['kind']:02X}")
         counter = bool(me["hit_flags"] & COUNTER_BIT) and result != "ガード"
@@ -455,9 +511,7 @@ class Tracker:
         event = {**p, "defender": defender, "result": result, "counter": counter, "adv": adv,
                  "damage": max(p["hp_before"] - me["hp"], 0), "counter_add": me["counter_add"], "kind": me["kind"]}
         if p["has_data"]:
-            side = dict((k, l) for k, l, _ in SIDES)[p["attacker"]]
-            key = (side, p["move"], p["start"], p["total"])
-            stats = self.stats.setdefault(key, MoveStats(side, p["move"], p["start"], p["active"], p["total"]))
+            stats = self.stats_for(p["attacker"], p["move"], p["start"], p["active"], p["total"])
             stats.add(result, p["stun"], adv)
             stats.add_through(p["through"])
             stats.enemy = p["enemy"]
@@ -469,7 +523,7 @@ def event_row(e):
     return [e["time"].strftime("%H:%M:%S.%f")[:-3], labels[e["attacker"]], f"{e['move']:04X}", move_name(e["move"]),
             move_name(e["move"], 1), e["start"] if e["has_data"] else "",
             "" if e["through"] is None else e["through"]["total"], through_parts_text(e["through"]), e["active"] if e["has_data"] else "", e["total"] if e["has_data"] else "",
-            e["frame"], labels[e["defender"]], e["result"], "あり" if e["counter"] else "",
+            "" if e["through"] is None else e["through"]["whole"], e["frame"], labels[e["defender"]], e["result"], "あり" if e["counter"] else "",
             e["stun"], "" if e["late"] is None else e["late"], "" if e["remain"] is None else e["remain"],
             "" if e["adv"] is None else adv_show(e["adv"]), e["damage"], e["counter_add"], f"{e['kind']:02X}", e["enemy"], e["length"]]
 
@@ -556,6 +610,9 @@ def load_summary_csv(path):
             if latest is not None:
                 span = span_parse(r.get("通し発生(範囲)"), to_int)
                 s.through = [(n, "") for n in (span or ())] + [(latest, r.get("通しの内訳(最新)", ""))]
+            whole = to_int(r.get("通し全体(最新)"))
+            if whole is not None:
+                s.wholes = [*(span_parse(r.get("通し全体(範囲)"), to_int) or ()), whole]
             for result in ("ヒット", "ガード"):
                 count = to_int(r.get(f"{result}回数")) or 0
                 if not count:
@@ -582,6 +639,8 @@ class FrameData:
         self.closed = False
         files, errors = jk.load_waza()
         jk.build_known_ids(files)
+        for move, name in GRAB_NAMES.items():
+            jk.KNOWN_IDS.setdefault(move, (name, "Ｇ中"))
         self.gdb = GdbClient()
         idle = set(IDLE_MOVES)
         for data in files.values():
@@ -730,7 +789,12 @@ class FrameData:
         name = move_name(side["move"], self.mode)
         head = f"{label} 技{side['move']:04X} {name}"
         last = self.tracker.chains[key].last
-        through = f"\n    通し発生 {last['total']}F = {through_parts_text(last)}" if last else "\n    通し発生 -"
+        # 最後に出した技の数字は、技が終わって立ちに戻っても残す
+        through = "\n    最後の技 -\n"
+        if last:
+            last_name = move_name(last["move"], self.mode) or f"{last['move']:04X}"
+            through = (f"\n    最後の技 {last_name}  発生 {last['start']}F  全体 {last['single']}F"
+                       f"  ／ 通し発生 {last['total']}F  通し全体 {last['whole']}F\n      内訳 {through_parts_text(last)}")
         if not has_data(side):
             return f"{head}\n    （攻撃ではない動き）  {side['frame']}F目{through}"
         phase = PHASES.get(side["phase"], "動ける" if side["frame"] >= side["total"] else f"段階{side['phase']}")
@@ -750,7 +814,7 @@ class FrameData:
         heads = [h if h else LABEL_MODES[self.mode] for h, _, _ in TABLE_COLUMNS]
         segments = [("\t" + "\t".join(heads), "head")]
         for s in sorted(self.tracker.stats.values(), key=lambda s: (s.side, s.move)):
-            cells = [s.side, f"{s.move:04X}", move_name(s.move, self.mode), s.start, s.through_show(), s.active, s.total]
+            cells = [s.side, f"{s.move:04X}", move_name(s.move, self.mode), s.start, s.through_show(), s.active, s.total, s.whole_show()]
             segments.append(("\n\t" + "\t".join(str(c) for c in cells), ""))
             for result in ("ヒット", "ガード"):
                 rows = s.results.get(result, [])
@@ -780,6 +844,14 @@ class FrameData:
                 if e["has_data"]:
                     write_summary(self.summary_path, self.tracker.stats)
                     self.refresh_table()
+            for key, t in self.tracker.started:
+                if t["grab"]:       # 掴みは当たりとして数えないので、出した時に履歴へ1行出す
+                    label = "自分" if key == "player" else "敵"
+                    self.add_history((None, f"{datetime.now():%H:%M:%S} {label}の{move_name(t['move']) or '掴み'}({t['move']:04X})"
+                                            f"  発生 {t['start']}F  全体 {t['single']}F"))
+            if self.tracker.started:
+                write_summary(self.summary_path, self.tracker.stats)
+                self.refresh_table()
             self.render(state)
         except (OSError, ConnectionError) as e:
             self.gdb.close()
