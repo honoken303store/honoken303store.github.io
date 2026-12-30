@@ -1698,6 +1698,10 @@ class QuestAI:
         self.ai_var = tk.BooleanVar(value=True)
         tk.Checkbutton(self.parent, text="CPUのAIをクエストの値にする", variable=self.ai_var, font=("Menlo", 13),
                        fg="white", bg="black", selectcolor="black", anchor="w").pack(fill="x", padx=8, pady=(6, 0))
+        # ダウンした時の判断 0x80041B18 は「敵HP ≧ 相手HP」なら起き上がり下段・転がりの抽選に入る。トレーニングはHPが減らず同じ値のまま
+        tk.Label(self.parent, text="敵は「起き上がり下段」を使ってくる可能性があります\n"
+                                   "（トレーニングはHPが減らず、いつも互角の扱いになるため）",
+                 font=("Menlo", 11), fg="#ffd166", bg="black", justify="left", anchor="w").pack(fill="x", padx=8, pady=(4, 0))
 
         self.labels = []
         for i in range(2):
